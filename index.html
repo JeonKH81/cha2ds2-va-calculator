@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHA₂DS₂-VA Calculator (2024 ESC)</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --border: #e3e6eb;
+    --text: #1a1f29;
+    --muted: #6b7380;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216;
+      --card: #181c22;
+      --border: #2a2f38;
+      --text: #e6e8eb;
+      --muted: #9aa3b2;
+      --primary: #60a5fa;
+      --primary-dark: #3b82f6;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "SF Pro Text",
+                 "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 720px;
+    margin: 32px auto;
+    padding: 0 20px 64px;
+  }
+  header {
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: 0;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--primary);
+    color: white;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 8px 0;
+    margin-bottom: 16px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: rgba(37, 99, 235, 0.04); }
+  @media (prefers-color-scheme: dark) {
+    .row:hover { background: rgba(96, 165, 250, 0.08); }
+  }
+  .row.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .row-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .row-label {
+    font-weight: 600;
+    font-size: 14.5px;
+    margin-bottom: 2px;
+  }
+  .row-label .letter {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .row-desc {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .row-points {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--muted);
+    min-width: 44px;
+    text-align: right;
+    margin-right: 12px;
+  }
+  .row.active .row-points {
+    color: var(--primary);
+  }
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: var(--card);
+    flex-shrink: 0;
+  }
+  .row.active .checkbox {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .checkbox svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .row.active .checkbox svg { opacity: 1; }
+
+  .age-group {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .age-group:last-child { border-bottom: none; }
+  .age-title {
+    font-weight: 600;
+    font-size: 14.5px;
+    margin-bottom: 10px;
+  }
+  .age-title .letter {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .age-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .age-opt {
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    cursor: pointer;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.12s;
+  }
+  .age-opt:hover { border-color: var(--primary); }
+  .age-opt.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .age-opt .pts {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 600;
+  }
+  .age-opt.active .pts { color: rgba(255,255,255,0.85); }
+
+  .result-card {
+    background: linear-gradient(135deg, var(--card) 0%, var(--card) 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 8px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    bottom: 16px;
+  }
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .score-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .score-value {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .score-max {
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-left: 2px;
+  }
+  .risk {
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-top: 8px;
+    font-size: 13.5px;
+  }
+  .risk-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  .risk-rec {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .risk.low {
+    background: rgba(22, 163, 74, 0.08);
+    border-left: 3px solid var(--green);
+  }
+  .risk.low .risk-title { color: var(--green); }
+  .risk.mod {
+    background: rgba(217, 119, 6, 0.08);
+    border-left: 3px solid var(--amber);
+  }
+  .risk.mod .risk-title { color: var(--amber); }
+  .risk.high {
+    background: rgba(220, 38, 38, 0.08);
+    border-left: 3px solid var(--red);
+  }
+  .risk.high .risk-title { color: var(--red); }
+
+  .reset-btn {
+    margin-top: 16px;
+    padding: 10px 18px;
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .reset-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  footer {
+    margin-top: 32px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  footer code {
+    background: var(--border);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>CHA₂DS₂-VA Calculator <span class="badge">2024 ESC</span></h1>
+    <p class="subtitle">심방세동(AF) 환자의 stroke risk stratification — sex category 제외 simplified score</p>
+  </header>
+
+  <div class="card" id="criteria">
+    <div class="row" data-key="C" data-points="1">
+      <div class="row-main">
+        <div class="row-label"><span class="letter">C</span>ongestive heart failure</div>
+        <div class="row-desc">증상성 심부전 또는 LV dysfunction (LVEF ≤40%, HFpEF/HFmrEF 포함)</div>
+      </div>
+      <div class="row-points">+1</div>
+      <div class="checkbox"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+
+    <div class="row" data-key="H" data-points="1">
+      <div class="row-main">
+        <div class="row-label"><span class="letter">H</span>ypertension</div>
+        <div class="row-desc">안정 시 BP &gt;140/90 mmHg 또는 항고혈압제 치료 중</div>
+      </div>
+      <div class="row-points">+1</div>
+      <div class="checkbox"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+
+    <div class="age-group">
+      <div class="age-title"><span class="letter">A</span>ge</div>
+      <div class="age-options">
+        <div class="age-opt" data-age="lt65">&lt; 65세<span class="pts">0</span></div>
+        <div class="age-opt" data-age="65to74">65 – 74세<span class="pts">+1</span></div>
+        <div class="age-opt" data-age="ge75">≥ 75세<span class="pts">+2</span></div>
+      </div>
+    </div>
+
+    <div class="row" data-key="D" data-points="1">
+      <div class="row-main">
+        <div class="row-label"><span class="letter">D</span>iabetes mellitus</div>
+        <div class="row-desc">공복혈당 ≥126 mg/dL 또는 항당뇨제/인슐린 치료 중</div>
+      </div>
+      <div class="row-points">+1</div>
+      <div class="checkbox"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+
+    <div class="row" data-key="S" data-points="2">
+      <div class="row-main">
+        <div class="row-label"><span class="letter">S</span>troke / TIA / Thromboembolism</div>
+        <div class="row-desc">과거 ischemic stroke, TIA, systemic embolism 병력</div>
+      </div>
+      <div class="row-points">+2</div>
+      <div class="checkbox"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+
+    <div class="row" data-key="V" data-points="1">
+      <div class="row-main">
+        <div class="row-label"><span class="letter">V</span>ascular disease</div>
+        <div class="row-desc">과거 MI, PAD, 또는 angiographically significant aortic plaque</div>
+      </div>
+      <div class="row-points">+1</div>
+      <div class="checkbox"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div class="score-row">
+      <div class="score-label">CHA₂DS₂-VA Score</div>
+      <div>
+        <span class="score-value" id="scoreVal">0</span><span class="score-max"> / 7</span>
+      </div>
+    </div>
+    <div id="riskBox"></div>
+    <button class="reset-btn" id="resetBtn">초기화</button>
+  </div>
+
+  <footer>
+    <strong>2024 ESC AF Guidelines</strong> · CHA₂DS₂-VA는 CHA₂DS₂-VASc에서 Sex category(Sc, 여성 +1)를 제거한 score.
+    여성은 independent risk factor가 아닌 <em>risk modifier</em>로 재분류됨.<br>
+    <strong>Anticoagulation 권고</strong>: 0점 → OAC 불필요 / 1점 → OAC 고려(<code>Class IIa</code>) / ≥2점 → OAC 권고(<code>Class I</code>).<br>
+    <strong>주의</strong>: AHA/ACC/HRS 2023 가이드라인은 여전히 CHA₂DS₂-VASc 사용. 임상 의사결정에 추가로 HAS-BLED(출혈 위험), 신기능, biomarker(hs-cTnT, NT-proBNP) 고려 권장.
+  </footer>
+</div>
+
+<script>
+  const state = {
+    C: false, H: false, D: false, S: false, V: false,
+    age: 'lt65'
+  };
+
+  const pointsMap = { C: 1, H: 1, D: 1, S: 2, V: 1 };
+  const agePoints = { lt65: 0, '65to74': 1, ge75: 2 };
+
+  function calcScore() {
+    let s = 0;
+    for (const k of ['C','H','D','S','V']) if (state[k]) s += pointsMap[k];
+    s += agePoints[state.age];
+    return s;
+  }
+
+  function renderRisk(score) {
+    const box = document.getElementById('riskBox');
+    let cls, title, desc, rec;
+    if (score === 0) {
+      cls = 'low';
+      title = 'Very low risk';
+      desc = '항응고치료의 이득이 출혈 위험을 상회하지 않음.';
+      rec = 'OAC 권고하지 않음';
+    } else if (score === 1) {
+      cls = 'mod';
+      title = 'Low-to-moderate risk';
+      desc = '환자별 위험인자, 출혈 위험, 선호도를 고려한 개별화된 결정 필요.';
+      rec = 'OAC 고려 (Class IIa)';
+    } else {
+      cls = 'high';
+      title = 'Elevated risk';
+      desc = 'Stroke 예방을 위한 항응고치료의 명확한 이득.';
+      rec = 'OAC 권고 (Class I) — DOAC 우선';
+    }
+    box.className = 'risk ' + cls;
+    box.innerHTML = `
+      <div class="risk-title">${title}</div>
+      <div>${desc}</div>
+      <div class="risk-rec">→ ${rec}</div>
+    `;
+  }
+
+  function update() {
+    const score = calcScore();
+    document.getElementById('scoreVal').textContent = score;
+    renderRisk(score);
+
+    document.querySelectorAll('#criteria .row').forEach(row => {
+      const key = row.dataset.key;
+      row.classList.toggle('active', !!state[key]);
+    });
+    document.querySelectorAll('.age-opt').forEach(opt => {
+      opt.classList.toggle('active', opt.dataset.age === state.age);
+    });
+  }
+
+  document.querySelectorAll('#criteria .row').forEach(row => {
+    row.addEventListener('click', () => {
+      const key = row.dataset.key;
+      state[key] = !state[key];
+      update();
+    });
+  });
+
+  document.querySelectorAll('.age-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      state.age = opt.dataset.age;
+      update();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    for (const k of ['C','H','D','S','V']) state[k] = false;
+    state.age = 'lt65';
+    update();
+  });
+
+  update();
+</script>
+</body>
+</html>
